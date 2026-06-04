@@ -1,0 +1,124 @@
+================================================================================
+                     WEEDTRACKER (cannabis-chronicles) - END OF DAY REPORT
+================================================================================
+                            2026-06-03
+================================================================================
+
+COMPLETION: 65%
+- Phase 0 (Quick Fixes): 100%
+- Phase 1 (Redux Removal): 100%
+- Phase 2 (Core Functionality): 100%
+- Phase 3 (Theme & Consistency): 100%
+- Phase 4 (Database & Architecture): 100%
+- Phase 5 (Consumption Logging): 0%
+- Phase 6 (Polish & Testing): 0%
+- Phase 7 (Stretch): 0%
+
+================================================================================
+WHAT WAS ACCOMPLISHED TODAY
+================================================================================
+- Removed Redux entirely (dead code — store was configured but never used by any
+  screen). Moved themeContext (React Context, not Redux) to src/contexts/.
+  Stripped Provider wrapper from App.tsx. Removed @reduxjs/toolkit and react-redux
+  from package.json (29 fewer packages installed).
+- Fixed add-samples.js syntax error (mismatched quotes on line 52 would crash
+  on run).
+- Removed unreachable `return null` in StrainsScreen.
+- Pruned 5 unused dependencies: date-fns, @react-navigation/native-stack,
+  expo-image-picker, expo-file-system, @react-native-community/cli-server-api.
+- Added edit/update modals to all 3 CRUD screens (Strains, Reviews, Journal).
+  Tap an item to pre-fill the form with existing data; save uses the same ID
+  to upsert. Long-press still deletes.
+- Replaced Date.now() ID generation with uuid.v4() across all screens (uses
+  already-installed react-native-uuid package).
+- Fixed missing `colors` export in constants/theme.ts — imported by 5 files
+  but never defined. Would crash at runtime. Added as themes.minimal.dark.
+- Converted StrainCard, StrainSearch, and MethodIcon to use `useTheme()` hook
+  for dynamic color theming (were using static imports).
+- Redrew EyedropperIcon SVG (was a diamond/gem shape; now an actual eyedropper).
+- Fixed database singleton race condition: initDatabase now delegates to
+  getDb() instead of opening a separate connection.
+- Added SQLite indexes on reviews.strainId and journal.strainId.
+- Added THC/CBD input validation (0-100 range check) to StrainsScreen.
+- Implemented "Clear All Data" in Settings (was stubbed with "not implemented").
+- Initialized git repo with .gitignore and first commit.
+
+================================================================================
+CURRENT PHASE
+================================================================================
+Completed the initial cleanup and architecture pass (Phases 0-4). The app is
+stable, Redux-free, dynamically themed, and has proper edit/update flows.
+
+================================================================================
+DECISIONS LOG
+================================================================================
+- Decision: Remove Redux rather than integrate it. Reason: The store existed but
+  no screen consumed it — all state was local useState + SQLite. For a single-user
+  app of this scope, Redux was pure overhead with no benefit. React Context + local
+  state is sufficient.
+- Decision: Move themeContext.tsx to src/contexts/. Reason: It's a React Context,
+  not Redux. Storing it under src/store/ was misleading after Redux removal.
+- Decision: Tap-to-edit, long-press-to-delete pattern. Reason: Consistent with
+  common mobile UX patterns. Simple and intuitive.
+- Decision: Use uuid.v4() for ID generation. Reason: react-native-uuid was already
+  in dependencies. Avoids collision risk from Date.now() within rapid additions.
+
+================================================================================
+FILES TOUCHED
+================================================================================
+- Created: .gitignore — standard Node/Expo excludes
+- Created: src/contexts/themeContext.tsx — moved from src/store/
+- Modified: App.tsx — removed Provider/store imports and wrapper
+- Modified: add-samples.js — fixed syntax error (mismatched quotes)
+- Modified: package.json — removed Redux and 5 unused deps
+- Modified: package-lock.json — npm install after dep changes
+- Modified: src/constants/theme.ts — added missing `colors` export
+- Modified: src/components/common/MethodIcon.tsx — switched to useTheme()
+- Modified: src/components/strain/StrainCard.tsx — dynamic styles via useTheme()
+- Modified: src/components/strain/StrainSearch.tsx — dynamic styles via useTheme()
+- Modified: src/assets/icons/index.tsx — redrew EyedropperIcon as eyedropper
+- Modified: src/services/database.ts — unified DB init, added indexes, clearAllData
+- Modified: src/screens/Strains/index.tsx — edit mode, UUID, THC/CBD validation
+- Modified: src/screens/Reviews/index.tsx — edit mode, UUID
+- Modified: src/screens/Journal/index.tsx — edit mode, UUID
+- Modified: src/screens/Settings/index.tsx — wired Clear All Data to database
+- Deleted: src/store/ — entire Redux directory (index.ts, slices/, themeContext.tsx)
+
+================================================================================
+NEXT STEPS
+================================================================================
+PRIORITY:
+1. Set up a git remote and push (no remote configured yet).
+2. Phase 5 — Consumption Logging feature (types exist, MethodIcon built,
+   no UI or workflow). This is the next major feature.
+3. Phase 6 — Fill empty dirs (hooks/, utils/, navigation/), write tests.
+
+POSSIBLE IMPROVEMENTS:
+- Convert HomeScreen from static `colors` import to useTheme() for dynamic
+  theming (currently shows minimal dark colors regardless of theme selection).
+- Add edit/update DB functions with explicit UPDATE statements instead of
+  relying on INSERT OR REPLACE (works but isn't semantically clear for updates).
+- Fix icon defaults in assets/icons/index.tsx (all use static colors.text as
+  default — never triggered at runtime but technically incorrect).
+
+================================================================================
+KNOWN ISSUES / BUGS
+================================================================================
+1. HomeScreen uses static `colors` import from constants/theme instead of
+   useTheme() hook — always shows minimal dark colors, won't respond to theme
+   changes. Low priority since it's the only screen without dynamic theming.
+2. No tests exist (__tests__/ is empty).
+
+================================================================================
+CONTINUATION PROMPT
+================================================================================
+WeedTracker project at ~65% completion. Redux has been removed, edit/update
+flows added, theming fixed, DB cleaned up. The app has 5-tab navigation (Home,
+Strains, Reviews, Journal, Settings) with SQLite persistence and a PIN lock
+screen. The next unstarted phase is the Consumption Logging feature (Phase 5)
+— the MethodIcon component and type definitions exist but no screen, service,
+or workflow has been built. No git remote is configured yet. The primary
+unaddressed known issue is HomeScreen using static instead of dynamic theming.
+================================================================================
+END OF REPORT
+================================================================================
