@@ -271,21 +271,35 @@ export const getThemeColors = (name: ThemeName, variant: ThemeVariant): ThemeCol
   return variant === 'light' ? themes[name].light : themes[name].dark;
 };
 
-export const strainColorsByTheme = {
+export const getStrainColors = (): Record<StrainType, string> => ({
   sativa: '#f4a261',
   indica: '#9c4a7d',
   hybrid: '#4a9c6d',
   ruderalis: '#607d8b',
-};
+});
 
-export const colors = themes.minimal.dark;
+export const strainColors = getStrainColors();
 
-export const strainColors = {
-  sativa: '#f4a261',
-  indica: '#9c4a7d',
-  hybrid: '#4a9c6d',
-  ruderalis: '#607d8b',
-};
+export const getConsumptionMethods = () => [
+  { value: 'joint', label: 'Joint', icon: 'JointIcon' },
+  { value: 'loose_leaf', label: 'Loose Leaf', icon: 'LooseLeafIcon' },
+  { value: 'edible', label: 'Edible', icon: 'EdiblesIcon' },
+  { value: 'drink', label: 'Drink', icon: 'DrinksIcon' },
+  { value: 'tincture', label: 'Tincture', icon: 'TinctureIcon' },
+  { value: 'vape', label: 'Vape', icon: 'TinctureIcon' },
+  { value: 'other', label: 'Other', icon: 'EyedropperIcon' },
+];
+
+export const getEffects = () => [
+  'Relaxed', 'Happy', 'Euphoric', 'Creative', 'Energetic',
+  'Sleepy', 'Hungry', 'Talkative', 'Focused', 'Uplifted',
+  'Anxious', 'Paranoid', 'Dry mouth', 'Red eyes', 'Dizzy'
+];
+
+export const getFlavors = () => [
+  'Earthy', 'Citrus', 'Sweet', 'Berry', 'Pine', 'Skunky',
+  'Spicy', 'Woody', 'Flowery', 'Tropical', 'Lemon', 'Grape'
+];
 
 export const spacing = {
   xs: 4,
@@ -303,30 +317,16 @@ export const borderRadius = {
   full: 9999,
 };
 
-export const strainTypes = [
-  { value: 'sativa', label: 'Sativa', color: strainColors.sativa },
-  { value: 'indica', label: 'Indica', color: strainColors.indica },
-  { value: 'hybrid', label: 'Hybrid', color: strainColors.hybrid },
-  { value: 'ruderalis', label: 'Ruderalis', color: strainColors.ruderalis },
-];
+export type StrainType = 'sativa' | 'indica' | 'hybrid' | 'ruderalis';
 
-export const consumptionMethods = [
-  { value: 'joint', label: 'Joint', icon: 'JointIcon' },
-  { value: 'loose_leaf', label: 'Loose Leaf', icon: 'LooseLeafIcon' },
-  { value: 'edible', label: 'Edible', icon: 'EdiblesIcon' },
-  { value: 'drink', label: 'Drink', icon: 'DrinksIcon' },
-  { value: 'tincture', label: 'Tincture', icon: 'TinctureIcon' },
-  { value: 'vape', label: 'Vape', icon: 'TinctureIcon' },
-  { value: 'other', label: 'Other', icon: 'EyedropperIcon' },
-];
+export const getStrainTypes = () => strainColors
+  ? Object.entries(strainColors).map(([value, color]) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1), color }))
+  : [];
 
-export const effects = [
-  'Relaxed', 'Happy', 'Euphoric', 'Creative', 'Energetic',
-  'Sleepy', 'Hungry', 'Talkative', 'Focused', 'Uplifted',
-  'Anxious', 'Paranoid', 'Dry mouth', 'Red eyes', 'Dizzy'
-];
+export const strainTypes = getStrainTypes();
 
-export const flavors = [
-  'Earthy', 'Citrus', 'Sweet', 'Berry', 'Pine', 'Skunky',
-  'Spicy', 'Woody', 'Flowery', 'Tropical', 'Lemon', 'Grape'
-];
+export const consumptionMethods = getConsumptionMethods();
+
+export const effects = getEffects();
+
+export const flavors = getFlavors();

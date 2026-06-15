@@ -15,8 +15,74 @@ import ReviewsScreen from './src/screens/Reviews';
 import JournalScreen from './src/screens/Journal';
 import SettingsScreen from './src/screens/Settings';
 import LockScreen from './src/screens/Lock';
+import { ThemeColors, ThemeVariant } from './src/constants/theme';
 
 const Tab = createBottomTabNavigator();
+
+const createNavigationTheme = (colors: ThemeColors, variant: ThemeVariant) => ({
+  ...(variant === 'dark' ? DarkTheme : DefaultTheme),
+  colors: {
+    ...(variant === 'dark' ? DarkTheme.colors : DefaultTheme.colors),
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.surface,
+    text: colors.text,
+    border: colors.border,
+    notification: colors.accent,
+  },
+});
+
+const getAppStyles = (colors: ThemeColors) => {
+  return StyleSheet.create({
+    loading: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    loadingText: {
+      marginTop: 16,
+      fontSize: 16,
+    },
+    error: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
+    errorTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      marginBottom: 8,
+    },
+    errorText: {
+      fontSize: 14,
+      textAlign: 'center',
+      marginBottom: 24,
+    },
+    retryButton: {
+      paddingHorizontal: 24,
+      paddingVertical: 12,
+      borderRadius: 8,
+    },
+    retryText: {
+      fontSize: 16,
+      fontWeight: '600',
+    },
+  });
+};
+
+const initApp = async (setReady: (value: boolean) => void, setError: (error: string | null) => void, setIsLocked: (value: boolean) => void) => {
+  try {
+    setError(null);
+    const pinEnabled = await isPinEnabled();
+    setIsLocked(pinEnabled);
+    await initDatabase();
+    await seedSampleData();
+    setReady(true);
+  } catch (e) {
+    setError(e instanceof Error ? e.message : 'Failed to initialize database');
+  }
+};
 
 function AppContent() {
   const { colors, variant } = useTheme();
@@ -24,46 +90,23 @@ function AppContent() {
   const [error, setError] = useState<string | null>(null);
   const [isLocked, setIsLocked] = useState(true);
 
-  const navigationTheme = useMemo(() => ({
-    ...(variant === 'dark' ? DarkTheme : DefaultTheme),
-    colors: {
-      ...(variant === 'dark' ? DarkTheme.colors : DefaultTheme.colors),
-      primary: colors.primary,
-      background: colors.background,
-      card: colors.surface,
-      text: colors.text,
-      border: colors.border,
-      notification: colors.accent,
-    },
-  }), [colors, variant]);
-
-  const init = async () => {
-    try {
-      setError(null);
-      const pinEnabled = await isPinEnabled();
-      setIsLocked(pinEnabled);
-      await initDatabase();
-      await seedSampleData();
-      setReady(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to initialize database');
-    }
-  };
+  const navigationTheme = useMemo(() => createNavigationTheme(colors, variant), [colors, variant]);
+  const styles = getAppStyles(colors);
 
   const handleUnlock = () => {
     setIsLocked(false);
   };
 
   useEffect(() => {
-    init();
+    initApp(setReady, setError, setIsLocked);
   }, []);
 
   if (error) {
     return (
-      <View style={[styles.error, { backgroundColor: colors.background }]}>
+      <View style={styles.error}>
         <Text style={[styles.errorTitle, { color: colors.error }]}>Something went wrong</Text>
         <Text style={[styles.errorText, { color: colors.textSecondary }]}>{error}</Text>
-        <TouchableOpacity style={[styles.retryButton, { backgroundColor: colors.primary }]} onPress={init}>
+        <TouchableOpacity style={[styles.retryButton, { backgroundColor: colors.primary }]} onPress={() => initApp(setReady, setError, setIsLocked)}>
           <Text style={[styles.retryText, { color: colors.text }]}>Tap to retry</Text>
         </TouchableOpacity>
       </View>
@@ -128,43 +171,6 @@ function AppContent() {
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    marginTop: 16,
-    fontSize: 16,
-  },
-  error: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  errorTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  errorText: {
-    fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  retryButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  retryText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-});
 
 export default function App() {
   return (

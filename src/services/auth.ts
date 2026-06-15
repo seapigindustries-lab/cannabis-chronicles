@@ -8,7 +8,10 @@ export interface AuthResult {
   error?: string;
 }
 
-export const setPin = async (pin: string): Promise<AuthResult> => {
+export const PIN_STORAGE_KEY = '@weedtracker_pin';
+export const PIN_ENABLED_KEY = '@weedtracker_pin_enabled';
+
+const validatePin = (pin: string): AuthResult => {
   if (pin.length < 4 || pin.length > 6) {
     return { success: false, error: 'PIN must be 4-6 digits' };
   }
@@ -17,12 +20,23 @@ export const setPin = async (pin: string): Promise<AuthResult> => {
     return { success: false, error: 'PIN must contain only numbers' };
   }
   
+  return { success: true };
+};
+
+const handleStorageError = (error: any, message: string): AuthResult => {
+  return { success: false, error: message };
+};
+
+export const setPin = async (pin: string): Promise<AuthResult> => {
+  const validation = validatePin(pin);
+  if (!validation.success) return validation;
+  
   try {
     await AsyncStorage.setItem(PIN_STORAGE_KEY, pin);
     await AsyncStorage.setItem(PIN_ENABLED_KEY, 'true');
     return { success: true };
   } catch (e) {
-    return { success: false, error: 'Failed to save PIN' };
+    return handleStorageError(e, 'Failed to save PIN');
   }
 };
 
@@ -34,13 +48,9 @@ export const verifyPin = async (pin: string): Promise<AuthResult> => {
       return { success: false, error: 'No PIN set' };
     }
     
-    if (pin === storedPin) {
-      return { success: true };
-    }
-    
-    return { success: false, error: 'Incorrect PIN' };
+    return pin === storedPin ? { success: true } : { success: false, error: 'Incorrect PIN' };
   } catch (e) {
-    return { success: false, error: 'Failed to verify PIN' };
+    return handleStorageError(e, 'Failed to verify PIN');
   }
 };
 
@@ -59,7 +69,7 @@ export const disablePin = async (): Promise<AuthResult> => {
     await AsyncStorage.removeItem(PIN_ENABLED_KEY);
     return { success: true };
   } catch (e) {
-    return { success: false, error: 'Failed to disable PIN' };
+    return handleStorageError(e, 'Failed to disable PIN');
   }
 };
 

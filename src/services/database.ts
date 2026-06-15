@@ -36,6 +36,17 @@ interface JournalRow {
   createdAt: string;
 }
 
+const rowToJournal = (row: JournalRow): JournalEntry => ({
+  id: row.id,
+  strainId: row.strainId || undefined,
+  title: row.title,
+  content: row.content,
+  mood: row.mood as JournalEntry['mood'],
+  symptoms: row.symptoms ? JSON.parse(row.symptoms) : [],
+  date: row.date,
+  createdAt: row.createdAt,
+});
+
 let db: SQLite.SQLiteDatabase | null = null;
 
 const getDb = async (): Promise<SQLite.SQLiteDatabase> => {
@@ -92,6 +103,30 @@ export const initDatabase = async (): Promise<void> => {
 };
 
 // Strains
+const rowToStrain = (row: StrainRow): Strain => ({
+  id: row.id,
+  brand: row.brand,
+  name: row.name,
+  type: row.type as Strain['type'],
+  thcLevel: row.thcLevel,
+  cbdLevel: row.cbdLevel,
+  terpenes: row.terpenes ? JSON.parse(row.terpenes) : [],
+  description: row.description,
+  source: row.source,
+  createdAt: row.createdAt,
+});
+
+const rowToReview = (row: ReviewRow): Review => ({
+  id: row.id,
+  strainId: row.strainId,
+  rating: row.rating,
+  effects: row.effects ? JSON.parse(row.effects) : [],
+  flavors: row.flavors ? JSON.parse(row.flavors) : [],
+  comment: row.comment,
+  dateConsumed: row.dateConsumed,
+  createdAt: row.createdAt,
+});
+
 export const searchStrains = async (query: string): Promise<Strain[]> => {
   const database = await getDb();
   
@@ -100,18 +135,7 @@ export const searchStrains = async (query: string): Promise<Strain[]> => {
     `%${query}%`, `%${query}%`
   );
   
-  return results.map(row => ({
-    id: row.id,
-    brand: row.brand,
-    name: row.name,
-    type: row.type as Strain['type'],
-    thcLevel: row.thcLevel,
-    cbdLevel: row.cbdLevel,
-    terpenes: row.terpenes ? JSON.parse(row.terpenes) : [],
-    description: row.description,
-    source: row.source,
-    createdAt: row.createdAt,
-  }));
+  return results.map(rowToStrain);
 };
 
 export const saveStrain = async (strain: Strain): Promise<void> => {
@@ -138,18 +162,7 @@ export const getAllStrains = async (): Promise<Strain[]> => {
   
   const results = await database.getAllAsync<StrainRow>(`SELECT * FROM strains ORDER BY createdAt DESC`);
   
-  return results.map(row => ({
-    id: row.id,
-    brand: row.brand,
-    name: row.name,
-    type: row.type as Strain['type'],
-    thcLevel: row.thcLevel,
-    cbdLevel: row.cbdLevel,
-    terpenes: row.terpenes ? JSON.parse(row.terpenes) : [],
-    description: row.description,
-    source: row.source,
-    createdAt: row.createdAt,
-  }));
+  return results.map(rowToStrain);
 };
 
 export const getStrainById = async (id: string): Promise<Strain | null> => {
@@ -160,20 +173,7 @@ export const getStrainById = async (id: string): Promise<Strain | null> => {
     id
   );
   
-  if (!result) return null;
-  
-  return {
-    id: result.id,
-    brand: result.brand,
-    name: result.name,
-    type: result.type as Strain['type'],
-    thcLevel: result.thcLevel,
-    cbdLevel: result.cbdLevel,
-    terpenes: result.terpenes ? JSON.parse(result.terpenes) : [],
-    description: result.description,
-    source: result.source,
-    createdAt: result.createdAt,
-  };
+  return result ? rowToStrain(result) : null;
 };
 
 export const deleteStrain = async (id: string): Promise<void> => {
@@ -204,16 +204,7 @@ export const getAllReviews = async (): Promise<Review[]> => {
   
   const results = await database.getAllAsync<ReviewRow>(`SELECT * FROM reviews ORDER BY createdAt DESC`);
   
-  return results.map(row => ({
-    id: row.id,
-    strainId: row.strainId,
-    rating: row.rating,
-    effects: row.effects ? JSON.parse(row.effects) : [],
-    flavors: row.flavors ? JSON.parse(row.flavors) : [],
-    comment: row.comment,
-    dateConsumed: row.dateConsumed,
-    createdAt: row.createdAt,
-  }));
+  return results.map(rowToReview);
 };
 
 export const getReviewsByStrain = async (strainId: string): Promise<Review[]> => {
@@ -224,24 +215,9 @@ export const getReviewsByStrain = async (strainId: string): Promise<Review[]> =>
     strainId
   );
   
-  return results.map(row => ({
-    id: row.id,
-    strainId: row.strainId,
-    rating: row.rating,
-    effects: row.effects ? JSON.parse(row.effects) : [],
-    flavors: row.flavors ? JSON.parse(row.flavors) : [],
-    comment: row.comment,
-    dateConsumed: row.dateConsumed,
-    createdAt: row.createdAt,
-  }));
+  return results.map(rowToReview);
 };
 
-export const deleteReview = async (id: string): Promise<void> => {
-  const database = await getDb();
-  await database.runAsync(`DELETE FROM reviews WHERE id = ?`, id);
-};
-
-// Journal
 export const saveJournalEntry = async (entry: JournalEntry): Promise<void> => {
   const database = await getDb();
   
@@ -264,16 +240,7 @@ export const getAllJournalEntries = async (): Promise<JournalEntry[]> => {
   
   const results = await database.getAllAsync<JournalRow>(`SELECT * FROM journal ORDER BY date DESC`);
   
-  return results.map(row => ({
-    id: row.id,
-    strainId: row.strainId || undefined,
-    title: row.title,
-    content: row.content,
-    mood: row.mood as JournalEntry['mood'],
-    symptoms: row.symptoms ? JSON.parse(row.symptoms) : [],
-    date: row.date,
-    createdAt: row.createdAt,
-  }));
+  return results.map(rowToJournal);
 };
 
 export const deleteJournalEntry = async (id: string): Promise<void> => {
@@ -301,16 +268,18 @@ export const seedSampleData = async (): Promise<void> => {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     'sample-strain-1', 'Cookies', 'Wedding Cake', 'hybrid', 25, 0.1, '["Limonene","Caryophyllene","Myrcene"]', 'Sweet, earthy strain with relaxing effects', 'Local Dispensary', new Date().toISOString()
   );
-
+  
   await database.runAsync(
     `INSERT OR REPLACE INTO reviews (id, strainId, rating, effects, flavors, comment, dateConsumed, createdAt)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     'sample-review-1', 'sample-strain-1', 5, '["Relaxed","Happy","Euphoric"]', '["Sweet","Earthy","Vanilla"]', 'Amazing strain! Perfect for evening relaxation.', new Date().toISOString(), new Date().toISOString()
   );
-
+  
   await database.runAsync(
     `INSERT OR REPLACE INTO journal (id, strainId, title, content, mood, symptoms, date, createdAt)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     'sample-journal-1', 'sample-strain-1', 'First time trying Wedding Cake', 'Tried this at a friends place. Really enjoyed the smooth smoke and the relaxing high. Great for watching movies.', 'relaxed', '["Dry mouth"]', new Date().toISOString(), new Date().toISOString()
   );
 };
+
+
